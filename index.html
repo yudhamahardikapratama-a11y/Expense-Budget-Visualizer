@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense & Budget Visualizer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===== APP WRAPPER ===== -->
+  <main id="app">
+
+    <!-- ===== HEADER ===== -->
+    <header id="app-header">
+      <h1>💰 Budget Tracker</h1>
+    </header>
+
+    <!-- ===== VIEWS ===== -->
+
+    <!-- View: Dashboard -->
+    <section id="view-dashboard" class="view" role="main">
+      <div class="card" id="budget-summary">
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">Total Budget</span>
+            <span class="summary-value" id="display-budget">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Total Spent</span>
+            <span class="summary-value" id="display-spent">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Remaining</span>
+            <span class="summary-value" id="display-remaining">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Transactions</span>
+            <span class="summary-value" id="display-count">0</span>
+          </div>
+        </div>
+        <div id="budget-progress-wrap">
+          <div id="budget-progress-bar"></div>
+        </div>
+        <p id="budget-over-msg" class="over-budget-msg hidden">⚠️ Over budget!</p>
+      </div>
+
+      <div class="action-row">
+        <button id="set-budget-btn" class="btn btn-primary">Set Budget</button>
+        <button id="clear-data-btn" class="btn btn-danger-outline">Clear All Data</button>
+      </div>
+
+      <div class="card" id="recent-card">
+        <h2 class="card-title">Recent Transactions</h2>
+        <ul id="recent-list" class="transaction-list"></ul>
+        <p id="recent-empty" class="empty-msg hidden">No transactions yet.</p>
+      </div>
+    </section>
+
+    <!-- View: Transactions -->
+    <section id="view-transactions" class="view hidden" role="main">
+      <div class="filter-bar card">
+        <input type="search" id="search-input" placeholder="Search expenses…" aria-label="Search expenses" />
+        <div class="filter-row">
+          <select id="filter-category" aria-label="Filter by category">
+            <option value="all">All Categories</option>
+          </select>
+          <select id="sort-select" aria-label="Sort transactions">
+            <option value="date-desc">Newest First</option>
+            <option value="date-asc">Oldest First</option>
+            <option value="amount-desc">Highest Amount</option>
+            <option value="amount-asc">Lowest Amount</option>
+            <option value="category-asc">Category A–Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="total-display card">
+        <span>Showing total:</span>
+        <strong id="total-display">0</strong>
+      </div>
+
+      <ul id="transaction-list" class="transaction-list card"></ul>
+      <p id="transaction-empty" class="empty-msg hidden">No expenses found.</p>
+
+      <button id="add-expense-btn" class="fab" aria-label="Add expense">＋</button>
+
+      <!-- Category Manager -->
+      <div class="card" id="category-manager">
+        <h2 class="card-title">Custom Categories</h2>
+        <ul id="custom-category-list"></ul>
+        <p id="category-empty" class="empty-msg hidden">No custom categories yet.</p>
+        <button id="add-category-btn" class="btn btn-secondary">+ Add Category</button>
+      </div>
+    </section>
+
+    <!-- View: Monthly Summary -->
+    <section id="view-monthly" class="view hidden" role="main">
+      <h2 class="view-title">Monthly Summary</h2>
+      <ul id="monthly-list"></ul>
+      <p id="monthly-empty" class="empty-msg hidden">No data yet. Add some expenses!</p>
+    </section>
+
+    <!-- View: Charts -->
+    <section id="view-charts" class="view hidden" role="main">
+      <h2 class="view-title">Spending by Category</h2>
+      <div class="chart-card card">
+        <canvas id="donut-chart" height="220" aria-label="Donut chart of spending by category" role="img"></canvas>
+        <div id="donut-legend" class="chart-legend"></div>
+      </div>
+
+      <h2 class="view-title">Monthly Spending (All Time)</h2>
+      <div class="chart-card card">
+        <canvas id="bar-chart" height="220" aria-label="Bar chart of monthly spending" role="img"></canvas>
+      </div>
+    </section>
+
+    <!-- ===== BOTTOM NAV ===== -->
+    <nav id="main-nav" role="navigation" aria-label="Main navigation">
+      <button class="nav-btn active" data-view="dashboard" aria-label="Dashboard">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-btn" data-view="transactions" aria-label="Transactions">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Transactions</span>
+      </button>
+      <button class="nav-btn" data-view="monthly" aria-label="Monthly Summary">
+        <span class="nav-icon">📅</span>
+        <span class="nav-label">Monthly</span>
+      </button>
+      <button class="nav-btn" data-view="charts" aria-label="Charts">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Charts</span>
+      </button>
+    </nav>
+
+  </div><!-- /#app -->
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- Modal: Add / Edit Expense -->
+  <div id="modal-expense" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-expense-title">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 id="modal-expense-title">Add Expense</h2>
+        <button class="modal-close" data-modal="modal-expense" aria-label="Close modal">✕</button>
+      </div>
+      <form id="expense-form" novalidate>
+        <input type="hidden" id="expense-id" />
+        <div class="form-group">
+          <label for="expense-name">Name *</label>
+          <input type="text" id="expense-name" placeholder="e.g. Lunch" autocomplete="off" />
+          <span class="field-error hidden" id="error-name"></span>
+        </div>
+        <div class="form-group">
+          <label for="expense-amount">Amount *</label>
+          <input type="number" id="expense-amount" placeholder="0" min="0.01" step="any" />
+          <span class="field-error hidden" id="error-amount"></span>
+        </div>
+        <div class="form-group">
+          <label for="expense-category">Category *</label>
+          <select id="expense-category"></select>
+          <span class="field-error hidden" id="error-category"></span>
+        </div>
+        <div class="form-group">
+          <label for="expense-date">Date *</label>
+          <input type="date" id="expense-date" />
+          <span class="field-error hidden" id="error-date"></span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-modal="modal-expense">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Set Budget -->
+  <div id="modal-budget" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-budget-title">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 id="modal-budget-title">Set Monthly Budget</h2>
+        <button class="modal-close" data-modal="modal-budget" aria-label="Close modal">✕</button>
+      </div>
+      <form id="budget-form" novalidate>
+        <div class="form-group">
+          <label for="budget-amount">Budget Amount *</label>
+          <input type="number" id="budget-amount" placeholder="e.g. 5000000" min="0" step="any" />
+          <span class="field-error hidden" id="error-budget"></span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-modal="modal-budget">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Category -->
+  <div id="modal-category" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-category-title">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 id="modal-category-title">Add Custom Category</h2>
+        <button class="modal-close" data-modal="modal-category" aria-label="Close modal">✕</button>
+      </div>
+      <form id="category-form" novalidate>
+        <div class="form-group">
+          <label for="category-name">Category Name *</label>
+          <input type="text" id="category-name" placeholder="e.g. Pet Care" autocomplete="off" />
+          <span class="field-error hidden" id="error-category-name"></span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-modal="modal-category">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm -->
+  <div id="modal-confirm" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal-container modal-sm">
+      <div class="modal-header">
+        <h2 id="modal-confirm-title">Confirm</h2>
+      </div>
+      <p id="confirm-message">Are you sure?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
